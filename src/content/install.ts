@@ -13,6 +13,7 @@ export const BUSY_ATTRIBUTE = "data-ynir-busy";
 export const PENDING_ATTRIBUTE = "data-ynir-pending";
 
 const FAILURE_MESSAGES: Record<FailureReason, string> = {
+  "menu-changed": "The video or its menu changed. Try again.",
   "menu-did-not-open": "Couldn't open this video's menu.",
   "no-not-interested-item": "This item has no “Not interested” option.",
   "menu-did-not-close": "YouTube didn't confirm “Not interested”.",
@@ -53,7 +54,7 @@ export function install(document: Document, options: InstallOptions = {}): () =>
     root.setAttribute(BUSY_ATTRIBUTE, "");
     hit.card.setAttribute(PENDING_ATTRIBUTE, "");
 
-    void markNotInterested(document, hit.menuButton, options)
+    void markNotInterested(document, hit, options)
       .catch((): NotInterestedResult => ({ ok: false, reason: "menu-did-not-open" }))
       .then((result) => {
         busy = false;

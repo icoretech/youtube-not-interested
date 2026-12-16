@@ -100,9 +100,9 @@ dismissal exactly as if you had clicked the entry yourself.
 
 The entry is found without relying on the UI language: first by its icon
 (a circle with a slash), then by the data of YouTube's older menus, then by its
-exact label in about twenty languages, and finally by its position directly
-above "Don't recommend channel" and "Report". When none of these is certain,
-the extension clicks nothing.
+exact label in about twenty languages. If the entry is hidden, disabled,
+or unrecognized, the extension leaves it alone. It also stops if the video
+changes or you open another menu while the first one is loading.
 
 The extension runs one content script on `https://www.youtube.com/*`. It has no
 permissions, no background script, and no storage, and it makes no network

@@ -47,3 +47,21 @@ describe("findThumbnailHit", () => {
     expect(findThumbnailHit(document, at(miniplayer))).toBeNull();
   });
 });
+
+it("never substitutes a subscribe button for a missing menu", () => {
+  mountYouTube(document);
+  const card = get(document, "[data-video]");
+  get(document, ".ytLockupMetadataViewModelMenuButton").remove();
+  card.insertAdjacentHTML(
+    "beforeend",
+    "<button-view-model><button>Subscribe</button></button-view-model>",
+  );
+  expect(findThumbnailHit(document, at(get(document, '[data-role="thumb"]')))).toBeNull();
+});
+
+it("does not borrow the menu of a sibling card inside a rich item", () => {
+  mountYouTube(document);
+  get(document, ".ytLockupMetadataViewModelMenuButton").remove();
+  get(document, "ytd-rich-item-renderer").append(get(document, "[data-video]", 1));
+  expect(findThumbnailHit(document, at(get(document, '[data-role="thumb"]')))).toBeNull();
+});

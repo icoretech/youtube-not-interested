@@ -44,10 +44,8 @@ export const MENU_BUTTON_SELECTORS = [
   ".shortsLockupViewModelHostMetadataMenu button",
   "ytd-menu-renderer yt-icon-button#button button",
   "ytd-menu-renderer button#button",
-  'button[aria-haspopup="true"]',
-  'button[aria-haspopup="menu"]',
-  "button-view-model button",
-  "yt-button-shape button",
+  'ytd-menu-renderer button[aria-haspopup="true"]',
+  'ytd-menu-renderer button[aria-haspopup="menu"]',
 ] as const;
 
 /** The popup that the ⋮ button opens (new sheet, then legacy popup). */

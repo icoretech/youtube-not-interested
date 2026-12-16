@@ -89,3 +89,110 @@ describe("right-click on a thumbnail", () => {
     expect(rightClick(get(document, '[data-role="thumb"]')).dispatched).toBe(true);
   });
 });
+
+describe("ambiguous or changing menus", () => {
+  it.each([undefined, "M1 1L4 2"])(
+    "does not guess Share is Not interested if its icon is %s",
+    async (icon) => {
+      const sheet = ITALIAN_SHEET.filter((entry) => entry.id !== "not-interested").map((entry) =>
+        entry.id === "share" ? { ...entry, icon } : entry,
+      );
+      const youtube = mountYouTube(document, { sheet });
+      const { settled } = setup();
+      rightClick(get(document, '[data-role="thumb"]'));
+      expect(await settled).toMatchObject({ ok: false, reason: "no-not-interested-item" });
+      expect(youtube.clicks).toEqual([]);
+    },
+  );
+
+  it.each(["hidden", "aria-disabled", "disabled"])(
+    "ignores an unavailable menu entry (%s)",
+    async (attribute) => {
+      const youtube = mountYouTube(document);
+      get(document, '[data-entry="not-interested"] button').setAttribute(attribute, "true");
+      const { settled } = setup();
+      rightClick(get(document, '[data-role="thumb"]'));
+      expect(await settled).toMatchObject({ ok: false, reason: "no-not-interested-item" });
+      expect(youtube.clicks).toEqual([]);
+    },
+  );
+
+  function pendingMenu() {
+    const sheet = ITALIAN_SHEET.map((entry) =>
+      entry.id === "not-interested" ? { ...entry, icon: undefined, label: "..." } : entry,
+    );
+    const youtube = mountYouTube(document, { sheet });
+    const { settled } = setup();
+    rightClick(get(document, '[data-role="thumb"]'));
+    const label = get(document, '[data-entry="not-interested"] .ytListItemViewModelTitle');
+    return { youtube, settled, label };
+  }
+
+  it("waits for a delayed label on the same video", async () => {
+    const { youtube, settled, label } = pendingMenu();
+    await Promise.resolve();
+    label.textContent = "Not interested";
+    expect(await settled).toMatchObject({ ok: true, matchedBy: "label" });
+    expect(youtube.clicks).toEqual(["vid00000001:not-interested"]);
+  });
+
+  it("leaves a shared menu reopened for another video untouched", async () => {
+    const { youtube, settled, label } = pendingMenu();
+    await Promise.resolve();
+    (get(document, '[data-role="menu-button"]', 1) as HTMLElement).click();
+    label.textContent = "Not interested";
+    expect((await settled).ok).toBe(false);
+    expect(youtube.clicks).toEqual([]);
+    expect(youtube.dropdown.style.display).toBe("");
+  });
+
+  it("does not click a closed popup if the label arrives late", async () => {
+    const { youtube, settled, label } = pendingMenu();
+    await Promise.resolve();
+    youtube.dropdown.style.display = "none";
+    label.textContent = "Not interested";
+    expect((await settled).ok).toBe(false);
+    expect(youtube.clicks).toEqual([]);
+  });
+
+  it("stops if YouTube recycles the card while the menu loads", async () => {
+    const { youtube, settled, label } = pendingMenu();
+    await Promise.resolve();
+    get(document, ".ytLockupViewModelContentImage").setAttribute("href", "/watch?v=vid00000003");
+    label.textContent = "Not interested";
+    expect((await settled).ok).toBe(false);
+    expect(youtube.clicks).toEqual([]);
+  });
+});
+
+it("waits for the sheet button when the icon appears first", async () => {
+  const youtube = mountYouTube(document);
+  const item = get(document, '[data-entry="not-interested"]');
+  const button = item.querySelector("button") as HTMLElement;
+  const parent = button.parentElement as HTMLElement;
+  button.remove();
+  const { settled } = setup();
+  rightClick(get(document, '[data-role="thumb"]'));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  parent.append(button);
+  expect(await settled).toMatchObject({ ok: true });
+  expect(youtube.clicks).toEqual(["vid00000001:not-interested"]);
+});
+
+it("ignores an action disabled by its custom element", async () => {
+  const youtube = mountYouTube(document);
+  get(document, '[data-entry="not-interested"]').setAttribute("disabled", "");
+  const { settled } = setup();
+  rightClick(get(document, '[data-role="thumb"]'));
+  expect((await settled).ok).toBe(false);
+  expect(youtube.clicks).toEqual([]);
+});
+
+it("closes a previous menu before selecting a different video", async () => {
+  const youtube = mountYouTube(document);
+  (get(document, '[data-role="menu-button"]', 1) as HTMLElement).click();
+  const { settled } = setup();
+  rightClick(get(document, '[data-role="thumb"]'));
+  expect(await settled).toMatchObject({ ok: true });
+  expect(youtube.clicks).toEqual(["vid00000001:not-interested"]);
+});

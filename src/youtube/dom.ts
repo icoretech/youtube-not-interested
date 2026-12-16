@@ -24,6 +24,13 @@ export function isShown(element: Element): boolean {
   return view.getComputedStyle(element).visibility !== "hidden";
 }
 
+/** YouTube uses both native controls and custom elements with disabled states. */
+export function isActionable(element: Element): boolean {
+  return (
+    !element.closest(':disabled, [disabled], [aria-disabled="true"], [inert]') && isShown(element)
+  );
+}
+
 /**
  * Activates an element the way a mouse click would. YouTube's components
  * listen to different parts of the sequence (pointer, mouse or click), so all

@@ -1,4 +1,4 @@
-import { isShown } from "./dom.js";
+import { isActionable } from "./dom.js";
 import {
   CARD_SELECTOR,
   HOVER_PREVIEW_SELECTOR,
@@ -80,9 +80,9 @@ export function findMenuButton(card: Element): HTMLElement | null {
     for (const candidate of card.querySelectorAll(selector)) {
       if (
         candidate instanceof view.HTMLElement &&
+        candidate.closest(CARD_SELECTOR) === card &&
         candidate.closest(THUMBNAIL_SELECTOR) === null &&
-        !candidate.matches(":disabled") &&
-        isShown(candidate)
+        isActionable(candidate)
       ) {
         return candidate;
       }
